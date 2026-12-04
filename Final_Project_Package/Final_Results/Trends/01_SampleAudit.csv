@@ -1,0 +1,5 @@
+"Year","Total","Valid","Professional","FlexibleExcluded","Eligible","ExperienceAvailable","WorkField","RoleField","SalaryField","ExperienceField","AfterIQR"
+2023,89184,89184,67237,0,44289,30739,"RemoteWork","MainBranch","ConvertedCompYearly","WorkExp",42265
+2024,65437,65437,50207,0,21541,15158,"RemoteWork","MainBranch","ConvertedCompYearly","WorkExp",20631
+2025,49191,49191,37467,2312,15713,15545,"RemoteWork","MainBranch","ConvertedCompYearly","WorkExp",15103
+2026,30903,30903,23234,1318,9434,9382,"WorkSetting","CodeMain","ConvertedCompYearly","WorkExp",9065

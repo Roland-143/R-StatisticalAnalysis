@@ -1,0 +1,106 @@
+2023-2026 Stack Overflow Developer Survey: comparison results
+  Year Total Valid Professional FlexibleExcluded Eligible ExperienceAvailable
+1 2023 89184 89184        67237                0    44289               30739
+2 2024 65437 65437        50207                0    21541               15158
+3 2025 49191 49191        37467             2312    15713               15545
+4 2026 30903 30903        23234             1318     9434                9382
+    WorkField  RoleField         SalaryField ExperienceField AfterIQR
+1  RemoteWork MainBranch ConvertedCompYearly         WorkExp    42265
+2  RemoteWork MainBranch ConvertedCompYearly         WorkExp    20631
+3  RemoteWork MainBranch ConvertedCompYearly         WorkExp    15103
+4 WorkSetting   CodeMain ConvertedCompYearly         WorkExp     9065
+     Year Lower    Upper Before After
+75%  2023     0 239100.0  44289 42265
+75%1 2024     0 222424.0  21541 20631
+75%2 2025     0 251722.5  15713 15103
+75%3 2026     0 256544.8   9434  9065
+           work_arrangement
+survey_year In-person Hybrid Remote
+       2023      5492  17780  18993
+       2024      3387   8709   8535
+       2025      2340   6623   6140
+       2026      1391   3879   3795
+     In-person Hybrid Remote
+2023     50000  69807  83742
+2024     42962  64762  70008
+2025     45902  75410  85000
+2026     54931  78472  88956
+                                        Test            P
+1                Unadjusted year interaction 7.593945e-09
+2        Worldwide adjusted year interaction 1.657182e-01
+3 Worldwide adjusted linear year interaction 6.121338e-02
+4               US adjusted year interaction 3.103399e-01
+5                  US experience interaction 3.705535e-14
+6               US logistic year interaction 1.008166e-01
+7             US log salary year interaction 7.292241e-02
+                      Model     N AdjustedR2
+1 Work arrangement and year 67952 0.04510435
+2            Add experience 67952 0.16123857
+3               Add country 67952 0.56208252
+4      Add year interaction 67952 0.56210283
+  Year  Group Difference     Lower    Upper
+1 2023 Hybrid   23075.48 18918.966 27231.99
+2 2023 Remote   30679.53 26769.909 34589.14
+3 2024 Hybrid   18766.23 12983.245 24549.21
+4 2024 Remote   27222.14 21744.905 32699.37
+5 2025 Hybrid   14911.32  9701.470 20121.16
+6 2025 Remote   27749.64 22829.005 32670.28
+7 2026 Hybrid   16006.37  9846.132 22166.62
+8 2026 Remote   26921.70 21143.403 32699.99
+  Year  Group Difference     Lower    Upper
+1 2023 Hybrid  11351.660 10036.068 12667.25
+2 2023 Remote  20503.211 19178.696 21827.73
+3 2024 Hybrid   9952.298  8221.074 11683.52
+4 2024 Remote  18848.111 17086.358 20609.86
+5 2025 Hybrid  12023.994 10273.201 13774.79
+6 2025 Remote  20244.114 18468.202 22020.03
+7 2026 Hybrid  13045.826 10800.308 15291.34
+8 2026 Remote  20092.104 17831.109 22353.10
+   Group    Change     Lower     Upper          P AdjustedP
+1 Hybrid -7069.104 -14462.88  324.6713 0.06094284 0.1218857
+2 Remote -3757.829 -10667.83 3152.1745 0.28645675 0.2864568
+   work_arrangement survey_year Experience10      fit      lwr      upr
+1         In-person        2023            0 111587.8 107981.3 115194.3
+2            Hybrid        2023            0 134663.3 132597.0 136729.6
+3            Remote        2023            0 142267.3 140758.0 143776.7
+4         In-person        2024            0 110344.9 105468.7 115221.2
+5            Hybrid        2024            0 129111.1 126002.3 132220.0
+6            Remote        2024            0 137567.1 135072.6 140061.5
+7         In-person        2025            0 118942.6 114582.2 123303.0
+8            Hybrid        2025            0 133853.9 131002.7 136705.2
+9            Remote        2025            0 146692.3 144412.0 148972.5
+10        In-person        2026            0 117506.3 112510.2 122502.4
+11           Hybrid        2026            0 133512.7 129908.9 137116.5
+12           Remote        2026            0 144428.0 141525.0 147331.1
+   IndividualLower IndividualUpper
+1         20909.26        202266.4
+2         44032.93        225293.7
+3         51647.96        232886.7
+4         19606.99        201082.8
+5         38451.02        219771.3
+6         46925.92        228208.2
+7         28230.95        209654.3
+8         43202.28        224505.6
+9         56056.77        237327.8
+10        26761.88        208250.8
+11        42834.25        224191.1
+12        53774.72        235081.3
+   work_arrangement survey_year Experience10 Probability
+1         In-person        2023            0   0.2663825
+2            Hybrid        2023            0   0.4593734
+3            Remote        2023            0   0.5359666
+4         In-person        2024            0   0.2823012
+5            Hybrid        2024            0   0.4312089
+6            Remote        2024            0   0.5266988
+7         In-person        2025            0   0.2992528
+8            Hybrid        2025            0   0.3945908
+9            Remote        2025            0   0.5231154
+10        In-person        2026            0   0.2934970
+11           Hybrid        2026            0   0.4054357
+12           Remote        2026            0   0.4913666
+
+US model: salary_k ~ work_arrangement + survey_year + Experience10 + work_arrangement:survey_year +      work_arrangement:Experience10 
+Compensation is nominal USD, not inflation adjusted. Survey samples are independent cross-sections.
+2026 professional coding definition differs; flexible work is excluded from the three-group sample.
+WorkExp is total professional work experience, not professional coding experience.
+Review sample counts, model diagnostics and the log sensitivity before drawing conclusions.

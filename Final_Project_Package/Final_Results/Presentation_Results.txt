@@ -1,0 +1,50 @@
+Sample sizes: survey 65437 eligible 21541 trimmed 20631 global experience 20575 US trimmed 3594 US untrimmed 4250 
+      Group    N     Mean Median       SD
+1 In-person 3387 52353.05  42962 45344.32
+2    Hybrid 8709 72349.91  64762 47065.32
+3    Remote 8535 78969.94  70008 55895.69
+           
+            At or above median Below median
+  In-person               32.9         67.1
+  Hybrid                  51.9         48.1
+  Remote                  54.8         45.2
+                                  Test             P
+1                      Classical ANOVA 3.355161e-144
+2                          Welch ANOVA 5.682099e-158
+3               Fligner equal variance  3.181487e-96
+4                       Kruskal-Wallis 5.956609e-149
+5           Worldwide experience added  0.000000e+00
+6  Worldwide work arrangement adjusted  5.394814e-87
+7                Worldwide interaction  8.016773e-08
+8                  US experience added  8.783332e-89
+9         US work arrangement adjusted  2.478946e-27
+10                      US interaction  1.748226e-02
+                            Model  Group Difference    Lower    Upper
+1           Worldwide: unadjusted Hybrid   20155.14 18143.48 22166.80
+2           Worldwide: unadjusted Remote   26733.00 24715.49 28750.51
+3 Worldwide: adjusted at 10 years Hybrid   15334.72 13425.93 17243.51
+4 Worldwide: adjusted at 10 years Remote   18282.36 16363.79 20200.92
+5                  US: unadjusted Hybrid   19219.11 14483.59 23954.63
+6                  US: unadjusted Remote   30428.31 25937.51 34919.12
+7        US: adjusted at 10 years Hybrid   17482.97 13001.60 21964.35
+8        US: adjusted at 10 years Remote   24968.60 20661.46 29275.74
+   Group Difference     Lower    Upper
+1 Hybrid   16511.11  5762.445 27259.77
+2 Remote   23187.88 12847.257 33528.49
+   Group    Ratio    Lower    Upper
+1 Hybrid 1.154532 1.075758 1.239075
+2 Remote 1.240850 1.159292 1.328146
+      Group     Mean MeanLower MeanUpper IndividualLower IndividualUpper
+1 In-person 111139.5  107355.3  114923.7        27349.54        194929.4
+2    Hybrid 128622.5  126221.9  131023.0        44883.60        212361.3
+3    Remote 136108.1  134051.1  138165.1        52378.37        219837.8
+                 Model     N         R2
+1 Worldwide unadjusted 20575 0.03184107
+2      Worldwide final 20575 0.17944408
+3        US unadjusted  3594 0.04926322
+4             US final  3594 0.15121570
+5         US untrimmed  4250 0.05353428
+6     US log untrimmed  4250 0.06998826
+US model: salary_k ~ work_arrangement * Experience10 
+Worldwide model: salary_k ~ work_arrangement * Experience10 
+Review both diagnostic plots before finalizing model interpretation.

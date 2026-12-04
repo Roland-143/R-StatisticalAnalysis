@@ -1,0 +1,238 @@
+---
+title: "Work Arrangement and Annual Compensation Among Software Developers"
+subtitle: "Final Project | STAT 40001 / STAT 50001"
+author: "Nick Steltzner, Monish Gasikanti, Motasem Amereh"
+date: "Fall 2026"
+output:
+  word_document:
+    toc: false
+    fig_width: 7
+    fig_height: 4.5
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE,message=FALSE,warning=FALSE,
+                      fig.align="center",out.width="95%")
+# Run from the folder containing Final Project.R.
+invisible(capture.output(source("Final Project.R",local=knitr::knit_global())))
+library(knitr)
+Tab=function(x,digits=2) knitr::kable(x,digits=digits)
+Fig=function(name) knitr::include_graphics(file.path("Final_Results",name))
+P=function(x) format.pval(x,digits=3,eps=2.2e-16)
+Decision=function(p) if(p<alpha) "reject" else "fail to reject"
+GlobalIP=GlobalInteractionTest[2,"Pr(>F)"]
+USIP=USInteractionTest[2,"Pr(>F)"]
+GlobalP=GlobalFinalTest[2,"Pr(>F)"]
+USP=USFinalTest[2,"Pr(>F)"]
+Gap=function(results,group) results$Difference[results$Group==group]
+GapText=function(results,group) {
+  r=results[results$Group==group,]
+  direction=if(r$Difference>=0) "higher" else "lower"
+  evidence=if(r$Lower>0 || r$Upper<0) "The model-based interval excludes zero." else "The model-based interval includes zero."
+  paste0(Money(abs(r$Difference))," ",direction," (95% CI for the signed difference: ",
+         Money(r$Lower)," to ",Money(r$Upper),"). ",evidence)
+}
+ChangeText=function(before,after,group){
+  b=Gap(before,group); a=Gap(after,group)
+  if(sign(b)!=sign(a)) "changed direction"
+  else if(abs(a)<abs(b)) "became smaller"
+  else if(abs(a)>abs(b)) "became larger"
+  else "did not change"
+}
+```
+
+# Introduction and motivation
+
+Our midterm started with a question that relates directly to software development: is there a relationship between a software developer's work arrangement and their annual compensation? Remote work is common in this field, and a comparison of salaries can be useful to developers who are considering different work arrangements. It is also easy to make the wrong comparison. Someone with ten years of experience in the United States may not be comparable to someone with two years of experience in another country.
+
+The midterm showed an association, but it did not separate the influence of experience or location. For the final project we kept the same dataset and moved from comparing groups to fitting models. Rather than simply asking which group has the highest mean, we wanted to see how those differences change when we compare developers with similar experience and within one country.
+
+**Research questions**
+
+1. Do the three work arrangements differ in mean annual compensation, and which pairs differ?
+2. Does adding professional coding experience change the estimated salary differences?
+3. Do the differences remain when comparing developers in the United States? Does the relationship with experience vary by work arrangement?
+4. How sensitive are our results to the salary-cleaning rule, and what compensation does the model estimate for a developer with ten years of experience?
+
+# Data and preparation
+
+We used the 2024 Stack Overflow Developer Survey, as prepared by TidyTuesday for September 3, 2024. The individuals are survey respondents who identify as professional developers. The source data contain `r format(nrow(Survey),big.mark=",")` responses and `r ncol(Survey)` variables. Compensation is reported annually and converted to U.S. dollars in the source; it is not adjusted for purchasing power.
+
+```{r variables}
+Tab(data.frame(Variable=c("Work arrangement","Annual compensation","Professional coding experience","Country","Salary category"),
+               Type=c("Categorical","Quantitative","Quantitative","Categorical","Derived categorical"),
+               Description=c("In-person, hybrid, or remote","Converted annual USD; modeled in $1,000s","Years; centered at 10 for regression","Reported country; used to restrict US sample","At/above overall median versus below")))
+```
+
+We matched the numeric survey codes to the crosswalk labels, retained professional developers with one of the three arrangements and positive finite compensation, and applied the same global 1.5 IQR rule as the midterm. The upper cutoff was `r Money(Upper)`. We kept an untrimmed copy so the effect of this choice could be examined instead of assuming that large salaries were invalid.
+
+```{r samples}
+Tab(data.frame(Sample=c("All survey responses","Eligible professional developers","After global IQR rule","Worldwide with valid experience","US with valid experience, trimmed","US with valid experience, untrimmed"),
+               N=c(nrow(Survey),nrow(AnalysisRaw),nrow(Analysis),nrow(Experience),nrow(US),nrow(USRaw))))
+```
+
+The experience models use only respondents reporting between 0 and 60 years of professional coding experience, the same range as the midterm. The worldwide unadjusted and adjusted models use identical observations, as do the two US models. This is important because we want changes in estimates to reflect model adjustment, not a changing set of respondents. The US restriction uses reported country rather than nationality or employer headquarters.
+
+# Results from the midterm
+
+```{r salaries}
+Tab(SalarySummary)
+```
+
+The remote group had the highest mean and median in the submitted midterm; hybrid was next and in-person was lowest. In the reproduced analysis the remote-minus-in-person average difference is `r Money(unname(Q2$estimate[1]-Q2$estimate[2]))`, with a Welch 95% confidence interval from `r Money(Q2$conf.int[1])` to `r Money(Q2$conf.int[2])`. Its p-value is `r P(Q2$p.value)`.
+
+```{r fig1}
+Fig("01_SalaryBoxplot.png")
+```
+
+The boxplot gives a better idea of the spread in each group. Some points can still appear outside the individual boxplot whiskers because the original IQR rule was applied to the overall sample, not separately for each arrangement.
+
+```{r fig2}
+Fig("02_SalaryPercent.png")
+```
+
+The chi-square test of independence gave a statistic of `r round(Q1$statistic,2)` with `r Q1$parameter` degrees of freedom and p-value `r P(Q1$p.value)`. This is evidence of a relationship between work arrangement and whether compensation is at or above the overall median. For the final project, we also use the original quantitative salaries rather than relying on the median split.
+
+```{r fig3}
+Fig("03_Experience.png")
+```
+
+The Pearson correlation between professional experience and compensation is `r round(ExperienceCor,3)`. The midterm established a positive relationship, which is why experience is included as a covariate in the final project. The vertical bands reflect experience recorded in whole years.
+
+# Analysis 1: Comparing all three arrangements
+
+The midterm Welch t-test compared only remote and in-person developers. We extended that to all three groups using one-way ANOVA and Tukey's HSD, as covered in Lecture 19.
+
+H0: The three population mean compensation values are equal.
+
+Ha: At least one mean differs.
+
+We use alpha = 0.05.
+
+```{r anova}
+ANOVAtable
+```
+
+The classical ANOVA F statistic is `r round(ANOVAtable[1,"F value"],2)` and p-value is `r P(ANOVAtable[1,"Pr(>F)"])`. Because the salary groups differ in spread and size, we also checked equality of variance with the Fligner test and used Welch's one-way ANOVA as the main overall comparison. The Fligner p-value is `r P(VarianceTest$p.value)`. Welch's F statistic is `r round(Welch$statistic,2)` and its p-value is `r P(Welch$p.value)`, so we `r Decision(Welch$p.value)` H0. The Kruskal-Wallis rank test p-value is `r P(RankTest$p.value)`; this is a separate distributional check rather than a direct test of equal arithmetic means.
+
+```{r tukey}
+Tab(as.data.frame(Tukey$work_arrangement),digits=4)
+```
+
+Tukey differences and simultaneous intervals above are in thousands of dollars. Classical Tukey HSD relies on the equal-variance model; we therefore also compared the pairs using separate Welch tests with Holm adjustment for multiple testing.
+
+```{r pairwise}
+Pairwise
+```
+
+The pairwise table reports adjusted p-values for the three comparisons. At alpha = 0.05, the number of significant Welch-Holm comparisons is `r sum(Pairwise$p.value<alpha,na.rm=TRUE)` of three. This extends the midterm comparison to include hybrid developers without treating the three tests as independent unadjusted decisions.
+
+# Analysis 2: Adjusting for professional experience
+
+For the next step we used ANCOVA, following the approach in Lecture 20. The response is compensation in thousands of dollars. Work arrangement is a factor, with in-person as the reference group, and experience is centered at ten years.
+
+The additive model is:
+
+Salary (thousands) = b0 + b1(Hybrid) + b2(Remote) + b3(Years - 10).
+
+Here the work-arrangement coefficients are estimated differences from in-person compensation at the same experience. We also fit a model with the arrangement-by-experience interaction, allowing the slopes to differ.
+
+The interaction test compares the additive and interaction models. The worldwide interaction p-value is `r P(GlobalIP)`. We `r if(GlobalIP<alpha) "retained the interaction model because the slopes differ statistically" else "retained the simpler additive model because the interaction was not statistically significant"`.
+
+The joint test of work-arrangement terms after accounting for experience gives p = `r P(GlobalP)`. We `r Decision(GlobalP)` the null that the work-arrangement terms are zero, conditional on the fitted model. These are conventional linear-model tests; their assumptions are discussed later.
+
+```{r globalcoeff}
+Tab(as.data.frame(summary(GlobalFinal)$coefficients),digits=5)
+```
+
+The worldwide adjusted remote difference at ten years is `r GapText(GlobalResults,"Remote")` The hybrid difference is `r GapText(GlobalResults,"Hybrid")` Compared with the unadjusted difference on the same rows, the remote gap `r ChangeText(GlobalUnadjustedResults,GlobalResults,"Remote")` and the hybrid gap `r ChangeText(GlobalUnadjustedResults,GlobalResults,"Hybrid")`. This is the actual comparison we could not make using correlation alone in the midterm.
+
+# Analysis 3: Comparing developers within the United States
+
+Country is one of the largest limitations of the original study. Converting salaries to dollars does not remove differences in local labor markets, so we repeated the analysis for US respondents. This also gives a more relevant setting for our own comparison of developers. It does not remove differences in job role, employer, cost of living within the US, or other characteristics.
+
+```{r ustable}
+Tab(data.frame(USSummary,N=as.vector(table(US$work_arrangement))))
+```
+
+The US interaction test gives p = `r P(USIP)`, so we `r if(USIP<alpha) "retained the model with separate experience slopes" else "used the additive model with a common experience slope"`. The joint work-arrangement test conditional on experience gives p = `r P(USP)`. We `r Decision(USP)` its null hypothesis at 0.05.
+
+```{r uscoeff}
+Tab(as.data.frame(summary(USFinal)$coefficients),digits=5)
+```
+
+```{r usfigure}
+Fig("05_USExperience.png")
+```
+
+The fitted lines are drawn only over the shared observed experience range of `r CommonMin` to `r CommonMax` years. If the interaction is retained, the salary gap may vary with experience, and a single coefficient should not be presented as applying at every career stage.
+
+```{r compare}
+Tab(Comparison,digits=0)
+```
+
+```{r compfigure}
+Fig("06_AdjustedDifferences.png")
+```
+
+For a US developer at ten years of experience, the estimated remote difference is `r GapText(USResults,"Remote")` The hybrid difference is `r GapText(USResults,"Hybrid")` Within the US sample, the remote gap `r ChangeText(USUnadjustedResults,USResults,"Remote")` and the hybrid gap `r ChangeText(USUnadjustedResults,USResults,"Hybrid")` after adjusting for experience. Comparing the US estimates with the worldwide estimates is informative but does not isolate a causal country effect, because the samples are different.
+
+# Analysis 4: Model quality and sensitivity
+
+We used the residual-versus-fitted, Q-Q, scale-location, and leverage plots from our regression work in Homework 3. They are useful for checking whether the linear model gives a reasonable approximation. The conventional intervals and tests assume independent observations, appropriate mean structure, and constant residual variance; normality is especially relevant for individual prediction intervals. With a large survey, a very small p-value is not sufficient by itself to establish a good model.
+
+```{r diag}
+Fig("07_USDiagnostics.png")
+```
+
+```{r quality}
+Tab(ModelQuality,digits=4)
+```
+
+The US selected model explains approximately `r round(summary(USFinal)$r.squared*100,1)`% of the in-sample variation in trimmed US compensation. The remainder of the variation is not explained by these predictors. This is not an out-of-sample accuracy measure. The original salary scale is retained for interpreting dollar differences.
+
+As a sensitivity check, we fitted the same selected model form using all eligible positive US salaries with valid experience, without the IQR removal. We also fitted a log-compensation model on that same untrimmed sample. Exponentiated work-arrangement coefficients represent conditional geometric-mean ratios, not dollar differences.
+
+```{r sens}
+Tab(data.frame(Group=USResults$Group,Trimmed=USResults$Difference,
+               Untrimmed=USFullResults$Difference),digits=0)
+Tab(LogRatios,digits=3)
+```
+
+```{r logdiag}
+Fig("08_LogDiagnostics.png")
+```
+
+The remote gap `r ChangeText(USResults,USFullResults,"Remote")` and the hybrid gap `r ChangeText(USResults,USFullResults,"Hybrid")` when the high salaries were retained. The untrimmed log model estimates remote and hybrid compensation ratios of `r round(LogRatios$Ratio[2],3)` and `r round(LogRatios$Ratio[1],3)`, respectively, relative to in-person at ten years. This gives a second way to examine the association without treating the largest dollar values as the only signal. R-squared values on the log scale cannot be directly compared with those on the original scale.
+
+# Analysis 5: Applying the model
+
+We wanted to make the final model easier to interpret with a concrete example. We used the selected US model to estimate mean compensation for three otherwise comparable profiles, each with ten years of professional experience.
+
+```{r prediction}
+Tab(PredictionTable,digits=0)
+```
+
+```{r predfig}
+Fig("09_USPredictions.png")
+```
+
+These are fitted mean estimates with 95% confidence intervals for the mean, not guarantees of what an individual would earn. The wider individual prediction intervals in the table reflect unexplained variation. A negative lower prediction limit, if present, is a limitation of the unconstrained linear model rather than a plausible negative salary.
+
+# Conclusion and limitations
+
+The midterm showed a difference in compensation between work arrangements, and the final project extends the question to all three groups and conditional comparisons. The worldwide Welch test `r if(Welch$p.value<alpha) "provides evidence that at least one mean differs" else "does not provide sufficient evidence that the means differ"`. The experience-adjusted US joint test `r if(USP<alpha) "provides evidence that work arrangement is still associated with compensation in this fitted model" else "does not provide sufficient evidence of an association after adjustment"`. At ten years of experience, the US remote-minus-in-person estimate is `r Money(Gap(USResults,"Remote"))`; the hybrid-minus-in-person estimate is `r Money(Gap(USResults,"Hybrid"))`. These estimates are more specific than the worldwide differences originally reported.
+
+Our main takeaway is that a salary comparison becomes more useful when we account for the other variables that may be related to it. Even if an adjusted difference remains, that does not mean changing to remote work causes someone's salary to change. This is a voluntary observational survey, compensation is self-reported, complete-case selection may affect the sample, and the IQR rule removes some genuine high earners along with potentially inaccurate values. The US analysis also cannot be generalized to all countries.
+
+For future work we would include developer role, employment status, company size, and regional cost of living; examine nonlinear experience patterns; and validate the model on a separate sample. We would also revisit the model's error assumptions before using it for individual salary predictions. The final project improves on the original comparison, but it is still a study of associations in a particular survey.
+
+# References
+
+Stack Overflow. (2024). *2024 Developer Survey.* https://survey.stackoverflow.co/2024/
+
+R for Data Science TidyTuesday. (2024, September 3). *Stack Overflow Developer Survey data and crosswalk.* https://github.com/rfordatascience/tidytuesday/tree/main/data/2024/2024-09-03
+
+STAT 40001 / STAT 50001, Purdue University Northwest. Fall 2026, Lecture 19 (one-way ANOVA, assumptions, multiple comparisons) and Lecture 20 (ANCOVA, interactions). Methods also draw on the course's Homework 3, Exam 2, and Lab 21.
+
+The companion `Final Project.R` contains the data preparation, calculations, tests, figures and exported results used in this report.
